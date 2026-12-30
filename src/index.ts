@@ -76,8 +76,8 @@ const read = (key: string): string | undefined => {
   // Next.js defines this in everything it runs or bundles, for the browser as "".
   if (process.env.NEXT_RUNTIME === undefined) return process.env[key];
   throw new Error(
-    `${key}: wrap next.config with withEnv() and declare it in a file that matches, ` +
-      `or write [process.env.${key}, …]`,
+    `${key}: wrap next.config with withEnv(), or with Vite add the nextEffectEnv() plugin, ` +
+      `and declare it in a file that matches. Or write [process.env.${key}, …]`,
   );
 };
 

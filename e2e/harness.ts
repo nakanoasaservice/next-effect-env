@@ -1,8 +1,9 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
-const example = join(import.meta.dirname, "../examples/nextjs");
+export const example = join(import.meta.dirname, "../examples/nextjs");
 const next = join(example, "node_modules/next/dist/bin/next");
 
 export type Env = Record<string, string>;
@@ -33,8 +34,8 @@ export const createApp = async (name: string, files: Record<string, string> = {}
   return dir;
 };
 
-const launch = (dir: string, args: ReadonlyArray<string>, env: Env) => {
-  const child = spawn(process.execPath, [next, ...args], {
+const launch = (dir: string, command: ReadonlyArray<string>, env: Env) => {
+  const child = spawn(process.execPath, command, {
     cwd: dir,
     // Nothing else is inherited, so no variable on this machine can hide a problem.
     env: {
@@ -53,26 +54,50 @@ const launch = (dir: string, args: ReadonlyArray<string>, env: Env) => {
 const exited = (child: ChildProcess) =>
   new Promise<number | null>((resolve) => child.once("close", resolve));
 
-export const build = async (dir: string, env: Env, args: ReadonlyArray<string> = []) => {
-  const run = launch(dir, ["build", ...args], env);
-  return { code: await run.exit, output: run.output };
+/** Runs a script with Node.js until it exits. */
+export const run = async (dir: string, command: ReadonlyArray<string>, env: Env) => {
+  const process = launch(dir, command, env);
+  return { code: await process.exit, output: process.output };
 };
 
+export const build = (dir: string, env: Env, args: ReadonlyArray<string> = []) =>
+  run(dir, [next, "build", ...args], env);
+
+interface Server {
+  readonly url: string;
+  readonly output: () => string;
+  /** The exit code, once the server stops by itself. */
+  readonly exit: Promise<number | null>;
+}
+type Use<A> = (server: Server) => Promise<A>;
+
 /** Starts a server on a free port, runs `use`, and always stops the server. */
-export const withServer = async <A>(
+export const withServer = <A>(
   dir: string,
   command: "start" | "dev",
   env: Env,
-  use: (server: { url: string; output: () => string }) => Promise<A>,
+  use: Use<A>,
   args: ReadonlyArray<string> = [],
+): Promise<A> => serve(dir, [next, command, "--port", "0", ...args], env, use);
+
+export const serve = async <A>(
+  dir: string,
+  command: ReadonlyArray<string>,
+  env: Env,
+  use: Use<A>,
 ): Promise<A> => {
-  const run = launch(dir, [command, "--port", "0", ...args], env);
+  const run = launch(dir, command, env);
   try {
-    const url = await until(() => {
+    const port = await until(() => {
       if (run.child.exitCode !== null) throw new Error(`exited early:\n${run.output}`);
-      return /http:\/\/localhost:\d+/.exec(run.output)?.[0];
+      // Vite colors the port on its own.
+      const output = stripVTControlCharacters(run.output);
+      return /http:\/\/(?:localhost|0\.0\.0\.0):(\d+)/.exec(output)?.[1];
     });
-    return await use({ url, output: () => run.output });
+    const { exit } = run;
+    return await use({ url: `http://localhost:${port}`, output: () => run.output, exit });
+  } catch (error) {
+    throw new Error(`${String(error)}\n${stripVTControlCharacters(run.output)}`, { cause: error });
   } finally {
     run.child.kill();
     await run.exit;
@@ -81,7 +106,7 @@ export const withServer = async <A>(
 
 /** Starts a server that is expected to give up by itself. */
 export const startAndExit = async (dir: string, env: Env) => {
-  const run = launch(dir, ["start", "--port", "0"], env);
+  const run = launch(dir, [next, "start", "--port", "0"], env);
   const timer = setTimeout(() => run.child.kill(), 20_000);
   const code = await run.exit;
   clearTimeout(timer);

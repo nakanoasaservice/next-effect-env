@@ -4,7 +4,7 @@ import { parentPort, workerData } from "node:worker_threads";
 
 import type { Evaluation, Job, Outcome } from "./evaluate.ts";
 
-const { files, dir, overrides, reload, serialize } = workerData as Job;
+const { files, dir, overrides, nodeEnv, reload, serialize } = workerData as Job;
 
 if (reload) {
   // The parser Next.js uses, so that precedence and $VAR expansion are the same.
@@ -18,7 +18,7 @@ for (const key of Object.keys(process.env)) {
   if (!key.startsWith("NEXT_PUBLIC_")) delete process.env[key];
 }
 Object.assign(process.env, overrides, {
-  NODE_ENV: reload ? "development" : "production",
+  NODE_ENV: nodeEnv,
   // publicEnv() is stricter during a build.
   NEXT_PHASE: "phase-production-build",
 });
@@ -51,7 +51,7 @@ const toCode = (value: unknown, path: string): string => {
   }
   throw new Error(
     `${path} cannot be inlined: only strings, numbers, booleans, URLs, Dates, arrays and plain ` +
-      "objects can. Decode it to one of those, or exclude this file from `inline` in withEnv()",
+      "objects can. Decode it to one of those, or exclude this file from `inline`",
   );
 };
 

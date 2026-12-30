@@ -173,6 +173,9 @@ settings:
 
 catalogs:
   default:
+    vite:
+      specifier: npm:@voidzero-dev/vite-plus-core@8.4.0
+      version: 8.4.0
     vite-plus:
       specifier: 1.9.0
       version: 1.9.0
@@ -196,6 +199,9 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.1.2
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@24.19.5)(tsrs@7.1.0-beta.tsrs7)(typescript@7.1.2)'
       vite-plus:
         specifier: 'catalog:'
         version: 1.9.0(@types/node@24.19.5)(@vitest/ui@5.1.2)(typescript@7.1.2)

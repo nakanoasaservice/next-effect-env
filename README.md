@@ -43,7 +43,7 @@ Invalid environment variables
 npm i @nakanoaas/next-effect-env effect
 ```
 
-Requires Effect 4, Next.js 15.5 or 16, and Node.js 22.18 or later.
+Requires Effect 4, Next.js 15.5 or 16, and Node.js 22.18 or later. It also works with [vinext](#vinext).
 
 ### AI coding agents
 
@@ -177,6 +177,25 @@ export const env = publicEnv({
 ```
 
 Write `process.env.NEXT_PUBLIC_…` out in full: Next.js only replaces the literal expression. These values are validated when the module is loaded, so a mistake in a variable that only dynamic pages use is not found until someone opens one of them.
+
+## vinext
+
+[vinext](https://github.com/cloudflare/vinext) runs Next.js apps on Vite and ignores what `withEnv` adds to `next.config`. Use the Vite plugin instead, before `vinext()`. It takes the same options:
+
+```ts
+// vite.config.ts
+import { nextEffectEnv } from "@nakanoaas/next-effect-env/vite";
+import vinext from "vinext";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [nextEffectEnv({ inline: "**/*.env.ts" }), vinext()],
+});
+```
+
+`bootCheck` needs no changes, but it runs later: vinext calls `register()` for the first request, not when the server starts. With `vinext start`, a missing variable stops the server at that point, so send it a request after you deploy. On Cloudflare Workers nothing can exit: every request fails with status 500, and the log lists the problems.
+
+Tested with vinext 1.4 and Vite 8. On Linux, restart `vite dev` after you add a new `.env` file: vinext 1.4.9 does not notice it, with or without this plugin. Changes to existing files are picked up.
 
 ## Testing
 
