@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -48,3 +48,17 @@ jobs:
       # The tests use the package through dist/.
       - run: pnpm build
       - run: pnpm test:e2e ${{ matrix.tests }}
+
+  # The single status check that the ruleset on main requires.
+  check:
+    needs: [test, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || exit 1
+          done

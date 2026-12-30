@@ -1,0 +1,76 @@
+name: Publish
+
+# Release by pushing a v… tag:
+#   1. Bump "version" in package.json and merge it into main.
+#   2. git tag v1.2.3 <commit on main> && git push origin v1.2.3
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify tag matches package.json and is on main
+        run: |
+          VERSION=$(jq -r .version package.json)
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version v$VERSION"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME points to a commit that is not on main"
+            exit 1
+          fi
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.23.2
+        with:
+          # No dependency cache in the release job, to rule out cache poisoning.
+          cache: false
+
+      - name: Build
+        run: pnpm build
+
+      - name: Run tests
+        run: pnpm test
+
+      - name: Run end-to-end tests
+        run: pnpm test:e2e
+
+      - name: Setup npm registry
+        uses: actions/setup-node@v7.2.0
+        with:
+          registry-url: "https://registry.npmjs.org"
+
+      # Without scripts, so that prepublishOnly does not replace the dist/ just tested.
+      - name: Publish to npm
+        run: npm publish --ignore-scripts --provenance --access public
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    # The write token lives only in this job, which runs no project code.
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --generate-notes

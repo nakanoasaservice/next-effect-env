@@ -9,7 +9,7 @@
 
 ## Library compatibility
 
-- This is a library published to npm. Keep the public API (`next-effect-env`, `/server`, `/config`) backward compatible unless a breaking release is intended.
+- This is a library published to npm. Keep the public API (`@nakanoaas/next-effect-env`, `/server`, `/config`) backward compatible unless a breaking release is intended.
 - `effect` and `next` are peer dependencies. Do not narrow or raise the peer ranges as a side effect of dependency updates; the devDependencies only set the versions tests run against.
 
 ## Things that are easy to break
@@ -28,4 +28,5 @@
 ## Releases
 
 - Merging to `main` does not publish or deploy anything; CI only checks.
-- Publishing is manual: the `Publish` workflow (`.github/workflows/release.yml`, `workflow_dispatch` on `main`) runs `pnpm publish` for the version in `package.json` and creates the `v<version>` GitHub release. Do not run `pnpm publish` or trigger that workflow.
+- Pushing a `v<version>` tag publishes: `.github/workflows/publish.yml` checks that the tag matches `package.json` and is on `main`, runs all tests, publishes to npm with trusted publishing and provenance, and creates the GitHub release. The repository must be public, because npm does not accept provenance from a private one.
+- Do not publish, push release tags, or change the repository visibility unless asked.
