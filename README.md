@@ -45,6 +45,18 @@ npm i @nakanoaas/next-effect-env effect
 
 Requires Effect 4, Next.js 15.5 or 16, and Node.js 22.18 or later.
 
+### AI coding agents
+
+The package includes this README and the example app, so an agent can read the documentation for the installed version. Paste this prompt into your agent:
+
+```text
+Add this section to AGENTS.md at the root of this project, or to CLAUDE.md if the project uses that instead:
+
+## Environment variables
+
+Declare environment variables with `@nakanoaas/next-effect-env`, next to the code that uses them. Do not read them from `process.env` (`NODE_ENV` and `NEXT_RUNTIME` are fine), and do not collect them in one file. Before you add or change one, read `node_modules/@nakanoaas/next-effect-env/README.md` and the code in `node_modules/@nakanoaas/next-effect-env/examples/nextjs`. They match the installed version, so follow them over what you remember.
+```
+
 ## Server variables
 
 Declare them with `serverEnv()`, wherever they are used. Then check all of them when the server starts:
@@ -59,7 +71,7 @@ export async function register() {
 }
 ```
 
-Importing `./runtime` loads every service it uses, and with them their declarations. `bootCheck` validates those and exits with code 1 if anything is wrong. It does not build your layers, so nothing connects to a database. Under `next dev` it only logs.
+Importing `./runtime` loads every service it uses, and with them their declarations. `bootCheck` validates those and exits with code 1 if anything is wrong, just after Next.js prints `Ready`. It does not build your layers, so nothing connects to a database. Under `next dev` it only logs.
 
 `next build` does not run `register()`, so building an image needs no server variables, unless a page reads them while it is prerendered.
 
@@ -74,10 +86,39 @@ serverEnv({
 });
 ```
 
+### Optional and empty variables
+
+`Config.withDefault(value)` and `Config.option` make a variable optional. An invalid value is still a problem. An empty one, as in `NAME=`, counts as missing.
+
+### Outside the runtime
+
+A variable that only a route handler uses can be declared there. Read it inside the function, so that `next build` does not need it:
+
+```ts
+// app/api/health/route.ts
+const env = serverEnv({ HEALTH_TOKEN: Config.Redacted() });
+
+export async function GET(request: Request) {
+  const { HEALTH_TOKEN } = await Effect.runPromise(env);
+  if (request.headers.get("authorization") !== `Bearer ${Redacted.value(HEALTH_TOKEN)}`) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  return Response.json({ ok: true });
+}
+```
+
+If the handler runs an Effect anyway, `yield* env` in it instead.
+
+`./runtime` does not import this file, so pass it to `bootCheck` as well:
+
+```ts
+await bootCheck(() => Promise.all([import("./runtime"), import("./app/api/health/route")]));
+```
+
 ### What `bootCheck` does not see
 
 - A plain `Config` that is not wrapped in `serverEnv()`. It still works, and fails when it is first used.
-- Declarations in modules that `./runtime` does not import, directly or indirectly.
+- Declarations in modules that the callback does not import, directly or indirectly.
 - Combinators applied to the result. Write `Config.withDefault` on the field, not on `serverEnv({ … })`.
 
 If your runtime replaces the `ConfigProvider`, pass the same layer: `bootCheck(load, providerLayer)`.
@@ -115,7 +156,8 @@ Next.js fixes public variables at build time, so `publicEnv()` returns plain val
 
 Files that match `inline` are replaced with their validated values, so the browser downloads neither Effect nor the declarations.
 
-- Their exports must be strings, numbers, booleans, `URL`s, `Date`s, arrays or plain objects. Anything else, such as an `Option` or a `serverEnv()` declaration, fails the build.
+- Their exports must be strings, numbers, booleans, `null`, `undefined`, `URL`s, `Date`s, arrays or plain objects. Anything else, such as an `Option` or a `serverEnv()` declaration, fails the build.
+- For an optional variable, use `Config.withDefault(undefined)` instead of `Config.option`.
 - They only see `NEXT_PUBLIC_` variables while they are evaluated, so they cannot leak a server variable into the bundle.
 
 Files that do not match are validated in the browser as well. That adds Effect and its Schema module to the client bundle, about 80–90 kB gzipped, unless you already use them there.
@@ -153,7 +195,8 @@ Outside Next.js, `publicEnv()` reads `process.env`, so set the variables before 
 ## Secrets
 
 - Problem messages name the variable and what was expected, never the value that was rejected.
-- Use `Config.Redacted` for secrets. A `Redacted` value passed to a Client Component arrives as the string `<redacted>`.
+- Use `Config.Redacted()` for secrets. It accepts any text. To check the format too, use a schema: `Config.schema(Schema.Redacted(Schema.URL))`.
+- A `Redacted` value passed to a Client Component arrives as the string `<redacted>`.
 
 ## Notes
 

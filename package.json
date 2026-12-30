@@ -20,7 +20,13 @@
     "url": "git+https://github.com/nakanoasaservice/next-effect-env.git"
   },
   "files": [
-    "dist"
+    "dist",
+    "examples/nextjs/.env.example",
+    "examples/nextjs/app",
+    "examples/nextjs/instrumentation.ts",
+    "examples/nextjs/next.config.ts",
+    "examples/nextjs/runtime.ts",
+    "examples/nextjs/services"
   ],
   "type": "module",
   "sideEffects": false,

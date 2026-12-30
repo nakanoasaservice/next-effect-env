@@ -18,6 +18,7 @@
 - `src/config.ts` and what it imports are loaded by `next.config.ts`, which Next.js may compile to CommonJS. Do not use `import()` there.
 - `src/evaluate-worker.ts` runs user code whose exports end up in the browser. It must delete every variable that is not `NEXT_PUBLIC_` before it loads a file.
 - `src/loader.ts` runs in webpack and in Turbopack. Turbopack only takes JSON options and keeps its loader processes, with their environment, when a `.env` file changes. webpack's persistent cache does not see the environment, hence `cacheable(false)`.
+- The npm package ships the README and `examples/nextjs`, because the prompt in the README sends AI agents to both. List new example files in `files` in `package.json`, and keep the two paths.
 - Problem messages must never contain the rejected value. `test/server.test.ts` checks this for every `Config` constructor in use.
 
 ## Dependency updates
