@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: true
+      - name: Verify compatibility-test runtime
+        run: pnpm exec node -e 'const expected = "${{ matrix.node-version }}"; if (process.versions.node.split(".")[0] !== expected) throw new Error(`Expected Node ${expected}, got ${process.version}`)'
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+      # The example and the E2E tests use the package through dist/.
+      - run: pnpm --filter example-nextjs typecheck
+      - run: pnpm test:e2e

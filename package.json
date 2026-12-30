@@ -1,0 +1,79 @@
+{
+  "name": "next-effect-env",
+  "version": "0.1.0",
+  "description": "Colocated, type-safe environment variables for Next.js, built on Effect's Config",
+  "keywords": [
+    "config",
+    "effect",
+    "effect-ts",
+    "env",
+    "environment-variables",
+    "nextjs",
+    "validation"
+  ],
+  "homepage": "https://github.com/nakanoasaservice/next-effect-env#readme",
+  "bugs": "https://github.com/nakanoasaservice/next-effect-env/issues",
+  "license": "MIT",
+  "author": "Nakano as a Service",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nakanoasaservice/next-effect-env.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./config": "./dist/config.mjs",
+    "./server": {
+      "types": "./dist/server.d.mts",
+      "edge-light": "./dist/server.mjs",
+      "workerd": "./dist/server.mjs",
+      "browser": "./dist/client-boundary.mjs",
+      "default": "./dist/server.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack",
+    "check": "vp check",
+    "test": "vp test run --typecheck",
+    "test:e2e": "vp test run --config vite.e2e.config.ts",
+    "test:watch": "vp test",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "format": "vp fmt",
+    "prepublishOnly": "pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "effect": "^4.2.2",
+    "typescript": "^7.0.2",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "^4.0.0",
+    "next": "^15.5.0 || ^16.0.0"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.1"
+    }
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "packageManager": "pnpm@12.21.0"
+}

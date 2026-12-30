@@ -1,0 +1,17 @@
+packages:
+  - "."
+  - "examples/*"
+
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
+overrides:
+  vite@*: "catalog:"
+
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: false
+  sharp: false
+
+# Vite+ selects Node from package.json; do not let pnpm override CI matrices.
+runtimeOnFail: ignore

@@ -1,0 +1,29 @@
+# AGENTS.md
+
+## Toolchain
+
+- Development Node.js is pinned only in `package.json#devEngines.runtime`. `mise.toml` provides bootstrap majors; use the global Vite+ CLI with environment management enabled for exact runtime selection. Compatibility CI may override the development pin.
+- Node 22 or 24 (CI tests both; see `engines`) and pnpm (version from `packageManager` in `package.json`). Vite+ (`vp`) provides check, test and pack.
+- Verify with `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm test:e2e`. The E2E tests run copies of `examples/nextjs` against `dist/`, so build first.
+- pnpm workspace: the library at the root plus `examples/*`, sharing the root `pnpm-lock.yaml`.
+
+## Library compatibility
+
+- This is a library published to npm. Keep the public API (`next-effect-env`, `/server`, `/config`) backward compatible unless a breaking release is intended.
+- `effect` and `next` are peer dependencies. Do not narrow or raise the peer ranges as a side effect of dependency updates; the devDependencies only set the versions tests run against.
+
+## Things that are easy to break
+
+- `exports` in `package.json` is written by hand. The `browser` condition of `./server` must resolve to `client-boundary`, which is what stops server declarations from reaching the browser.
+- `src/config.ts` is loaded by `next.config.ts`, which Next.js may compile to CommonJS. Do not use `import()` there.
+- Problem messages must never contain the rejected value. `test/server.test.ts` checks this for every `Config` constructor in use.
+
+## Dependency updates
+
+- Dependabot opens update PRs (`.github/dependabot.yml`). `.github/workflows/dependabot-triage.yml` enables auto-merge for patch/minor updates on versions >= 1.0; GitHub merges them once the required CI check passes.
+- Not managed by Dependabot: the Vite+ toolchain. `vite-plus` and the Vite core alias are pinned in the `pnpm-workspace.yaml` catalog; Vitest is bundled with Vite+. Update them together with `vp migrate` and refresh the lockfile.
+
+## Releases
+
+- Merging to `main` does not publish or deploy anything; CI only checks.
+- Publishing is manual: the `Publish` workflow (`.github/workflows/release.yml`, `workflow_dispatch` on `main`) runs `pnpm publish` for the version in `package.json` and creates the `v<version>` GitHub release. Do not run `pnpm publish` or trigger that workflow.

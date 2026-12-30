@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "words": [
+    "esbuild",
+    "honox",
+    "maxage",
+    "multibyte",
+    "nakano",
+    "nakanoaas",
+    "oxfmt",
+    "oxlint",
+    "tsdown",
+    "uncacheable",
+    "unbundle",
+    "vinext",
+    "viteplus",
+    "workerd"
+  ]
+}

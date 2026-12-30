@@ -1,0 +1,103 @@
+import { type ChildProcess, spawn } from "node:child_process";
+import { cp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const example = join(import.meta.dirname, "../examples/nextjs");
+const next = join(example, "node_modules/next/dist/bin/next");
+
+export type Env = Record<string, string>;
+
+export const publicEnv: Env = { NEXT_PUBLIC_MAP_URL: "https://maps.example.com" };
+export const serverEnv: Env = {
+  DATABASE_URL: "postgres://user:hunter2@db.example.com/app",
+  MAIL_TOKEN: "hunter3",
+  MAIL_PORT: "587",
+};
+
+/** Copies the example into its own directory, with `files` added or replaced. */
+export const createApp = async (name: string, files: Record<string, string> = {}) => {
+  const dir = join(example, ".e2e", name);
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  for (const entry of await readdir(example)) {
+    if (["node_modules", ".next", ".e2e"].includes(entry) || /^\.env(\.local)?$/.test(entry)) {
+      continue;
+    }
+    await cp(join(example, entry), join(dir, entry), { recursive: true });
+  }
+  await symlink(join(example, "node_modules"), join(dir, "node_modules"));
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(join(dir, path, ".."), { recursive: true });
+    await writeFile(join(dir, path), content);
+  }
+  return dir;
+};
+
+const launch = (dir: string, args: ReadonlyArray<string>, env: Env) => {
+  const child = spawn(process.execPath, [next, ...args], {
+    cwd: dir,
+    // Nothing else is inherited, so no variable on this machine can hide a problem.
+    env: {
+      PATH: process.env.PATH ?? "",
+      HOME: process.env.HOME ?? "",
+      NEXT_TELEMETRY_DISABLED: "1",
+      ...env,
+    } as unknown as NodeJS.ProcessEnv,
+  });
+  const run = { child, output: "", exit: exited(child) };
+  child.stdout.on("data", (chunk) => (run.output += String(chunk)));
+  child.stderr.on("data", (chunk) => (run.output += String(chunk)));
+  return run;
+};
+
+const exited = (child: ChildProcess) =>
+  new Promise<number | null>((resolve) => child.once("close", resolve));
+
+export const build = async (dir: string, env: Env, args: ReadonlyArray<string> = []) => {
+  const run = launch(dir, ["build", ...args], env);
+  return { code: await run.exit, output: run.output };
+};
+
+/** Starts a server on a free port, runs `use`, and always stops the server. */
+export const withServer = async <A>(
+  dir: string,
+  command: "start" | "dev",
+  env: Env,
+  use: (server: { url: string; output: () => string }) => Promise<A>,
+): Promise<A> => {
+  const run = launch(dir, [command, "--port", "0"], env);
+  try {
+    const url = await until(() => {
+      if (run.child.exitCode !== null) throw new Error(`exited early:\n${run.output}`);
+      return /http:\/\/localhost:\d+/.exec(run.output)?.[0];
+    });
+    return await use({ url, output: () => run.output });
+  } finally {
+    run.child.kill();
+    await run.exit;
+  }
+};
+
+/** Starts a server that is expected to give up by itself. */
+export const startAndExit = async (dir: string, env: Env) => {
+  const run = launch(dir, ["start", "--port", "0"], env);
+  const timer = setTimeout(() => run.child.kill(), 20_000);
+  const code = await run.exit;
+  clearTimeout(timer);
+  return { code, output: run.output };
+};
+
+export const until = async <A>(poll: () => A | undefined | false, ms = 20_000): Promise<A> => {
+  for (const end = Date.now() + ms; Date.now() < end;) {
+    const value = poll();
+    if (value !== undefined && value !== false) return value;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error("timed out");
+};
+
+export const clientJs = async (dir: string) => {
+  const root = join(dir, ".next/static");
+  const files = (await readdir(root, { recursive: true })).filter((file) => file.endsWith(".js"));
+  return (await Promise.all(files.map((file) => readFile(join(root, file), "utf8")))).join("\n");
+};
