@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -69,6 +69,26 @@ const clientJs = async (dir: string) => {
   return (await Promise.all(files.map((file) => readFile(join(root, file), "utf8")))).join("\n");
 };
 
+const shows = async (url: string, expected: string | number) => {
+  let last: unknown;
+  const matches = async () => (last = await map(url).catch(String)) === expected;
+  await until(matches).catch(() => {
+    throw new Error(`expected ${expected}, the page shows ${String(last)}`);
+  });
+};
+
+const plainApp = {
+  "vite.config.ts": `import vinext from "vinext";
+import { defineConfig } from "vite";
+export default defineConfig({ plugins: [vinext()] });
+`,
+  "app/map/map.env.ts": `export const env = {
+  NEXT_PUBLIC_MAP_URL: new URL("https://maps.example.com"),
+  NEXT_PUBLIC_MAP_ZOOM: process.env.NEXT_PUBLIC_MAP_ZOOM ?? "10",
+};
+`,
+};
+
 const saveZoom = (dir: string, name: string, zoom: string) =>
   writeFile(join(dir, name), `NEXT_PUBLIC_MAP_ZOOM=${zoom}\n`);
 
@@ -111,7 +131,7 @@ export const env = publicEnv({ NEXT_PUBLIC_UNUSED: Config.String() });
       const dir = await createApp(`dev-${inlined}`, config);
       await saveZoom(dir, ".env", "1");
       await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
-        await until(async () => (await map(url)) === at("1"));
+        await shows(url, at("1"));
         for (const [name, zoom] of [
           [".env", "2"],
           [".env.local", "3"],
@@ -119,10 +139,35 @@ export const env = publicEnv({ NEXT_PUBLIC_UNUSED: Config.String() });
           [".env.local", "4"],
         ] as const) {
           await saveZoom(dir, name, zoom);
-          const expected = zoom === "x" ? 500 : at(zoom);
-          await until(async () => (await map(url).catch(() => undefined)) === expected);
+          await shows(url, zoom === "x" ? 500 : at(zoom));
         }
       });
+    });
+  });
+
+  // TEMPORARY, to find out why the test above fails on Linux.
+  test.each(["plugin", "plain vinext"])("DIAGNOSE atomic saves, %s", async (kind) => {
+    const plain = kind !== "plugin";
+    const dir = await createApp(`diagnose-atomic-${plain}`, plain ? plainApp : inline);
+    await saveZoom(dir, ".env", "1");
+    await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
+      await shows(url, at("1"));
+      for (const zoom of ["2", "3", "4", "5"]) {
+        await saveZoom(dir, "tmp-env", zoom);
+        await rename(join(dir, "tmp-env"), join(dir, ".env"));
+        await shows(url, at(zoom));
+      }
+    });
+  });
+  test("DIAGNOSE direct saves, plain vinext", async () => {
+    const dir = await createApp("diagnose-direct", plainApp);
+    await saveZoom(dir, ".env", "1");
+    await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
+      await shows(url, at("1"));
+      for (const zoom of ["2", "3", "4", "5"]) {
+        await saveZoom(dir, ".env", zoom);
+        await shows(url, at(zoom));
+      }
     });
   });
 
@@ -140,10 +185,10 @@ export const env = publicEnv({
 `,
     });
     await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
-      await until(async () => (await map(url)) === at("1"));
+      await shows(url, at("1"));
       for (const zoom of ["2", "3"]) {
         await writeFile(join(dir, "app/map/zoom.mjs"), `export const zoom = ${zoom};\n`);
-        await until(async () => (await map(url)) === at(zoom));
+        await shows(url, at(zoom));
         await until(async () => {
           const js = await (await fetch(`${url}/app/map/map.env.ts`)).text();
           return js.includes(`"NEXT_PUBLIC_MAP_ZOOM": ${zoom}`);

@@ -96,6 +96,8 @@ export const serve = async <A>(
     });
     const { exit } = run;
     return await use({ url: `http://localhost:${port}`, output: () => run.output, exit });
+  } catch (error) {
+    throw new Error(`${String(error)}\n${stripVTControlCharacters(run.output)}`, { cause: error });
   } finally {
     run.child.kill();
     await run.exit;
