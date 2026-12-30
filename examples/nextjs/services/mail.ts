@@ -1,5 +1,5 @@
 import { Config, Context, Effect, Layer } from "effect";
-import { serverEnv } from "next-effect-env/server";
+import { serverEnv } from "@nakanoaas/next-effect-env/server";
 
 // Configs that already have a name keep it, so the keys can be anything.
 const env = serverEnv({

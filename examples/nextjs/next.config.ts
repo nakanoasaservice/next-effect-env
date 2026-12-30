@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { withEnv } from "next-effect-env/config";
+import { withEnv } from "@nakanoaas/next-effect-env/config";
 
 const nextConfig: NextConfig = {};
 

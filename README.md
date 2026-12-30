@@ -2,6 +2,8 @@
 
 Environment variables for [Next.js](https://nextjs.org), declared next to the code that uses them and built on [Effect](https://effect.website)'s `Config`.
 
+> Experimental. The API may change before 1.0.
+
 - 📍 **Colocated** — each service declares its own variables. There is no central `env.ts`
 - 🚦 **Checked together at boot** — every declaration your runtime can reach is validated before the first request, and every problem is listed
 - 🧱 **Server stays on the server** — importing a server declaration from a Client Component fails the build
@@ -11,7 +13,7 @@ Environment variables for [Next.js](https://nextjs.org), declared next to the co
 ```ts
 // services/db.ts
 import { Config, Context, Effect, Layer } from "effect";
-import { serverEnv } from "next-effect-env/server";
+import { serverEnv } from "@nakanoaas/next-effect-env/server";
 
 const env = serverEnv({
   DATABASE_URL: Config.Redacted(),
@@ -38,7 +40,7 @@ Invalid environment variables
 ## Install
 
 ```sh
-npm i next-effect-env effect
+npm i @nakanoaas/next-effect-env effect
 ```
 
 Requires Effect 4, Next.js 15.5 or 16, and Node.js 22.18 or later.
@@ -51,7 +53,7 @@ Declare them with `serverEnv()`, wherever they are used. Then check all of them 
 // instrumentation.ts
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { bootCheck } = await import("next-effect-env/server");
+    const { bootCheck } = await import("@nakanoaas/next-effect-env/server");
     await bootCheck(() => import("./runtime")); // the module that composes your layers
   }
 }
@@ -87,7 +89,7 @@ Declare them with `publicEnv()`, in `*.env.ts` files next to the components that
 ```ts
 // app/map/map.env.ts
 import { Config } from "effect";
-import { publicEnv } from "next-effect-env";
+import { publicEnv } from "@nakanoaas/next-effect-env";
 
 export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: Config.URL(),
@@ -100,7 +102,7 @@ Then wrap your Next.js configuration:
 ```ts
 // next.config.ts
 import type { NextConfig } from "next";
-import { withEnv } from "next-effect-env/config";
+import { withEnv } from "@nakanoaas/next-effect-env/config";
 
 const nextConfig: NextConfig = {};
 

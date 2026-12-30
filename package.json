@@ -1,5 +1,5 @@
 {
-  "name": "next-effect-env",
+  "name": "@nakanoaas/next-effect-env",
   "version": "0.1.0",
   "description": "Colocated, type-safe environment variables for Next.js, built on Effect's Config",
   "keywords": [

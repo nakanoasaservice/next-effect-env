@@ -202,15 +202,15 @@ importers:
 
   examples/nextjs:
     dependencies:
+      '@nakanoaas/next-effect-env':
+        specifier: workspace:*
+        version: link:../..
       effect:
         specifier: ^4.2.2
         version: 4.2.2
       next:
         specifier: ^16.5.3
         version: 16.5.3(@types/node@24.19.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-effect-env:
-        specifier: workspace:*
-        version: link:../..
       react:
         specifier: ^19.2.0
         version: 19.3.1

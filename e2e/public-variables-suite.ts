@@ -17,14 +17,14 @@ import {
 const envFile = "app/map/map.env.ts";
 
 const nextConfig = (options: string) => ({
-  "next.config.ts": `import { withEnv } from "next-effect-env/config";
+  "next.config.ts": `import { withEnv } from "@nakanoaas/next-effect-env/config";
 export default withEnv({}, ${options});
 `,
 });
 
 const declare = (url: string, zoom: string) => ({
   [envFile]: `import { Config } from "effect";
-import { publicEnv } from "next-effect-env";
+import { publicEnv } from "@nakanoaas/next-effect-env";
 export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: ${url},
   NEXT_PUBLIC_MAP_ZOOM: ${zoom},
@@ -148,7 +148,7 @@ export const publicVariablesSuite = (bundler: "turbopack" | "webpack") => {
     test("a build notices a change in a file that a declaration imports", async () => {
       const dir = await app("import", {
         [envFile]: `import { Config } from "effect";
-import { publicEnv } from "next-effect-env";
+import { publicEnv } from "@nakanoaas/next-effect-env";
 import { zoom } from "./zoom.mjs";
 export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: Config.URL(),
@@ -167,7 +167,7 @@ export const env = publicEnv({
     test("an inlined file cannot leak a server variable", async () => {
       const dir = await app("secret", {
         "app/map/map.env.ts": `import { Config } from "effect";
-import { publicEnv } from "next-effect-env";
+import { publicEnv } from "@nakanoaas/next-effect-env";
 export const env = {
   ...publicEnv({ NEXT_PUBLIC_MAP_URL: Config.URL() }),
   NEXT_PUBLIC_MAP_ZOOM: String(process.env.DATABASE_URL),

@@ -15,7 +15,7 @@ describe.concurrent("other environments", () => {
   test("serverEnv() works in the Edge runtime", async () => {
     const dir = await createApp("edge", {
       "app/edge/route.ts": `import { Config, Effect } from "effect";
-import { serverEnv } from "next-effect-env/server";
+import { serverEnv } from "@nakanoaas/next-effect-env/server";
 export const runtime = "edge";
 const env = serverEnv({ EDGE_PORT: Config.Port() });
 export const GET = async () => Response.json(await Effect.runPromise(env));

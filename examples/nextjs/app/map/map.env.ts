@@ -1,5 +1,5 @@
 import { Config } from "effect";
-import { publicEnv } from "next-effect-env";
+import { publicEnv } from "@nakanoaas/next-effect-env";
 
 export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: Config.URL(),

@@ -1,5 +1,5 @@
 import { Config, Context, Effect, Layer, Redacted } from "effect";
-import { serverEnv } from "next-effect-env/server";
+import { serverEnv } from "@nakanoaas/next-effect-env/server";
 
 const env = serverEnv({
   DATABASE_URL: Config.Redacted(),
