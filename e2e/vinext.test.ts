@@ -10,8 +10,7 @@ import { missing } from "./bundler-suite.ts";
 import { example, publicVars, run, serve, serverVars, until } from "./harness.ts";
 
 const repository = join(import.meta.dirname, "..");
-const npm = (cwd: string, ...args: ReadonlyArray<string>) =>
-  promisify(execFile)("npm", [...args, "--no-audit", "--no-fund"], { cwd });
+const exec = promisify(execFile);
 
 /**
  * Outside the workspace, because the workspace replaces Vite with Vite+. The
@@ -22,9 +21,11 @@ let home: string;
 beforeAll(async () => {
   home = await mkdtemp(join(tmpdir(), "next-effect-env-vinext-"));
   await cp(join(repository, "e2e/vinext/package.json"), join(home, "package.json"));
-  await npm(repository, "pack", "--ignore-scripts", "--pack-destination", home);
+  // Not npm, which only runs here with the exact Node.js version of `devEngines`.
+  await exec("pnpm", ["pack", "--pack-destination", home], { cwd: repository });
   const tarball = (await readdir(home)).find((name) => name.endsWith(".tgz"));
-  await npm(home, "install", "--ignore-scripts", `./${tarball}`);
+  const flags = ["--ignore-scripts", "--no-audit", "--no-fund"];
+  await exec("npm", ["install", ...flags, `./${tarball}`], { cwd: home });
 });
 
 afterAll(() => rm(home, { recursive: true, force: true }));
