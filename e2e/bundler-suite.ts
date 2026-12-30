@@ -10,6 +10,9 @@ import {
   withServer,
 } from "./harness.ts";
 
+/** In every bundle that contains Effect. */
+const effectMarker = "~effect/";
+
 export const missing = ["DATABASE_URL: missing", "MAIL_TOKEN: missing", "MAIL_PORT: missing"];
 
 export const bundlerSuite = (bundler: "turbopack" | "webpack") =>
@@ -23,9 +26,10 @@ export const bundlerSuite = (bundler: "turbopack" | "webpack") =>
       expect(code, output).toBe(0);
     });
 
-    test("no server variable name reaches the browser", async () => {
+    test("neither Effect nor a server variable name reaches the browser", async () => {
       const js = await clientJs(dir);
       expect(js).toContain("maps.example.com");
+      expect(js).not.toContain(effectMarker);
       expect(js).not.toMatch(/DATABASE_URL|DB_POOL|MAIL_TOKEN|MAIL_PORT/);
     });
 

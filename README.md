@@ -5,6 +5,7 @@ Environment variables for [Next.js](https://nextjs.org), declared next to the co
 - 📍 **Colocated** — each service declares its own variables. There is no central `env.ts`
 - 🚦 **Checked together at boot** — every declaration your runtime can reach is validated before the first request, and every problem is listed
 - 🧱 **Server stays on the server** — importing a server declaration from a Client Component fails the build
+- 🪶 **No cost in the browser** — public variables are validated during the build and inlined, so the client bundle does not contain Effect
 - 🧩 **Just a `Config`** — `yield*` it, compose it, or swap the `ConfigProvider` in tests
 
 ```ts
@@ -81,7 +82,7 @@ If your runtime replaces the `ConfigProvider`, pass the same layer: `bootCheck(l
 
 ## Public variables
 
-Next.js replaces `process.env.NEXT_PUBLIC_…` with its value at build time. `client()` therefore returns plain values, not an effect:
+Declare them with `client()`, in `*.env.ts` files next to the components that use them:
 
 ```ts
 // app/map/map.env.ts
@@ -89,31 +90,49 @@ import { Config } from "effect";
 import { client } from "next-effect-env";
 
 export const env = client({
-  NEXT_PUBLIC_MAP_URL: [process.env.NEXT_PUBLIC_MAP_URL, Config.URL()],
+  NEXT_PUBLIC_MAP_URL: Config.URL(),
+  NEXT_PUBLIC_MAP_ZOOM: Config.Int().pipe(Config.withDefault(10)),
 });
 ```
 
-Write `process.env.NEXT_PUBLIC_…` out in full: Next.js only replaces the literal expression. If the value belongs to a different variable than the key, the build fails.
-
-Keep these declarations in their own `*.env.ts` files and check them during the build:
+Then wrap your Next.js configuration:
 
 ```ts
 // next.config.ts
 import type { NextConfig } from "next";
-import { checkClient } from "next-effect-env/config";
+import { withEnv } from "next-effect-env/config";
 
-const nextConfig: NextConfig = {
-  compiler: {
-    runAfterProductionCompile: () => checkClient("app/**/*.env.ts"),
-  },
-};
+const nextConfig: NextConfig = {};
 
-export default nextConfig;
+export default withEnv(nextConfig, { inline: "**/*.env.ts" });
 ```
 
-Without `checkClient`, a variable used only by dynamic pages is not validated until someone opens one of them. Node.js loads these files directly, so they cannot use path aliases or JSX.
+Next.js fixes public variables at build time, so `client()` returns plain values, not an effect: `env.NEXT_PUBLIC_MAP_URL` is a `URL`. An invalid value fails `next build`, even if only dynamic pages use it. `next dev` picks up changes to your `.env` files.
 
-Validating in the browser adds Effect and its Schema module to the client bundle, about 80–90 kB gzipped. That is a good trade if you already use Effect in the browser, and probably not otherwise.
+### `inline`
+
+Files that match `inline` are replaced with their validated values, so the browser downloads neither Effect nor the declarations.
+
+- Their exports must be strings, numbers, booleans, `URL`s, `Date`s, arrays or plain objects. Anything else, such as an `Option` or a `server()` declaration, fails the build.
+- They only see `NEXT_PUBLIC_` variables while they are evaluated, so they cannot leak a server variable into the bundle.
+
+Files that do not match are validated in the browser as well. That adds Effect and its Schema module to the client bundle, about 80–90 kB gzipped, unless you already use them there.
+
+### `files`
+
+`withEnv` looks for declarations in `**/*.env.ts`. Set `files` to use another pattern. Node.js loads the files directly, so they cannot use path aliases, JSX, or local imports without a file extension.
+
+### Without `withEnv`
+
+Pair each config with its value:
+
+```ts
+export const env = client({
+  NEXT_PUBLIC_MAP_URL: [process.env.NEXT_PUBLIC_MAP_URL, Config.URL()],
+});
+```
+
+Write `process.env.NEXT_PUBLIC_…` out in full: Next.js only replaces the literal expression. These values are validated when the module is loaded, so a mistake in a variable that only dynamic pages use is not found until someone opens one of them.
 
 ## Testing
 
@@ -126,6 +145,8 @@ const TestEnv = ConfigProvider.layer(
 
 program.pipe(Effect.provide(Db.layer.pipe(Layer.provide(TestEnv))));
 ```
+
+Outside Next.js, `client()` reads `process.env`, so set the variables before you import the declaration.
 
 ## Secrets
 

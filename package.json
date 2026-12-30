@@ -54,6 +54,7 @@
   "devDependencies": {
     "@types/node": "^24.19.4",
     "effect": "^4.2.2",
+    "next": "^16.5.3",
     "typescript": "^7.0.2",
     "vite-plus": "catalog:"
   },

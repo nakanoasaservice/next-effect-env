@@ -2,7 +2,8 @@ import { type Config, ConfigProvider, Effect, Result } from "effect";
 
 import { format, inspect } from "./fields.ts";
 
-type Entry = readonly [value: string | undefined, config: Config.Config<any>];
+type Pair = readonly [value: string | undefined, config: Config.Config<any>];
+type Entry = Config.Config<any> | Pair;
 
 type ClientFields<F> = {
   readonly [K in keyof F]: K extends `NEXT_PUBLIC_${string}`
@@ -11,29 +12,37 @@ type ClientFields<F> = {
 };
 
 type ClientValues<F> = {
-  readonly [K in keyof F]: F[K] extends readonly [unknown, Config.Config<infer A>] ? A : never;
+  readonly [K in keyof F]: F[K] extends
+    | Config.Config<infer A>
+    | readonly [unknown, Config.Config<infer A>]
+    ? A
+    : never;
 };
 
 /**
  * Declares public environment variables. Next.js inlines them at build time, so
  * they are constants: this returns plain values and throws if any is invalid.
  *
- * Write `process.env.NEXT_PUBLIC_…` out in full. Next.js only inlines the
- * literal expression.
+ * With `withEnv` in next.config a `Config` is enough. Without it, pair the config
+ * with its value, and write `process.env.NEXT_PUBLIC_…` out in full: Next.js only
+ * inlines the literal expression.
  *
  * @example
  * ```ts
  * export const env = client({
- *   NEXT_PUBLIC_API_URL: [process.env.NEXT_PUBLIC_API_URL, Config.URL()],
+ *   NEXT_PUBLIC_API_URL: Config.URL(),
+ *   NEXT_PUBLIC_MAP_URL: [process.env.NEXT_PUBLIC_MAP_URL, Config.URL()],
  * });
  * ```
  */
 export const client = <const F extends Readonly<Record<string, Entry>>>(
   fields: F & ClientFields<F>,
 ): ClientValues<F> => {
-  const entries = Object.entries<Entry>(fields);
-  const values = Object.fromEntries(entries.map(([key, [value]]) => [key, value]));
-  const configs = Object.fromEntries(entries.map(([key, [, config]]) => [key, config]));
+  const pairs = Object.entries<Entry>(fields).map(
+    ([key, entry]) => [key, isPair(entry) ? entry : ([read(key), entry] as const)] as const,
+  );
+  const values = Object.fromEntries(pairs.map(([key, [value]]) => [key, value]));
+  const configs = Object.fromEntries(pairs.map(([key, [, config]]) => [key, config]));
   const result = Effect.runSync(inspect(configs).parse(ConfigProvider.fromEnvRecord(values)));
   const problems = [...mismatches(values), ...(Result.isFailure(result) ? result.failure : [])];
   if (problems.length > 0)
@@ -56,3 +65,20 @@ const mismatches = (values: Record<string, string | undefined>): Array<string> =
       : [`${key}: the value passed is not process.env.${key}`];
   });
 };
+
+const isPair = (entry: Entry): entry is Pair => Array.isArray(entry);
+
+/** The value of a variable declared without one. */
+const read = (key: string): string | undefined => {
+  // Set by the loader that `withEnv` registers.
+  const values = (globalThis as { [provided]?: Record<string, string | undefined> })[provided];
+  if (values !== undefined && key in values) return values[key];
+  // Next.js defines this in everything it runs or bundles, for the browser as "".
+  if (process.env.NEXT_RUNTIME === undefined) return process.env[key];
+  throw new Error(
+    `${key}: wrap next.config with withEnv() and declare it in a file that matches, ` +
+      `or write [process.env.${key}, …]`,
+  );
+};
+
+const provided = Symbol.for("next-effect-env/public");

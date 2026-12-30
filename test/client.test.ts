@@ -25,6 +25,31 @@ describe("client", () => {
     expect(declare).toThrow(/NEXT_PUBLIC_A: missing\n.*NEXT_PUBLIC_B: Expected/);
   });
 
+  describe("a variable declared without its value", () => {
+    const declare = () => client({ NEXT_PUBLIC_A: Config.String() });
+    const provided = Symbol.for("next-effect-env/public");
+    afterEach(() => void Reflect.deleteProperty(globalThis, provided));
+
+    test("is read from process.env in plain Node.js", () => {
+      vi.stubEnv("NEXT_PUBLIC_A", "a");
+      expect(declare()).toEqual({ NEXT_PUBLIC_A: "a" });
+    });
+
+    test("is read from what withEnv provides in a bundle", () => {
+      vi.stubEnv("NEXT_RUNTIME", "");
+      Reflect.set(globalThis, provided, { NEXT_PUBLIC_A: "b" });
+      expect(declare()).toEqual({ NEXT_PUBLIC_A: "b" });
+      Reflect.set(globalThis, provided, { NEXT_PUBLIC_A: undefined });
+      expect(declare).toThrow("NEXT_PUBLIC_A: missing");
+    });
+
+    test.each(["", "nodejs", "edge"])("needs withEnv in a bundle (%j)", (runtime) => {
+      vi.stubEnv("NEXT_RUNTIME", runtime);
+      vi.stubEnv("NEXT_PUBLIC_A", "a");
+      expect(declare).toThrow("NEXT_PUBLIC_A: wrap next.config with withEnv()");
+    });
+  });
+
   describe("a value that belongs to another variable", () => {
     const declare = () => client({ NEXT_PUBLIC_A: ["b", Config.String()] });
 

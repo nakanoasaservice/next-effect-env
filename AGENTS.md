@@ -15,7 +15,9 @@
 ## Things that are easy to break
 
 - `exports` in `package.json` is written by hand. The `browser` condition of `./server` must resolve to `client-boundary`, which is what stops server declarations from reaching the browser.
-- `src/config.ts` is loaded by `next.config.ts`, which Next.js may compile to CommonJS. Do not use `import()` there.
+- `src/config.ts` and what it imports are loaded by `next.config.ts`, which Next.js may compile to CommonJS. Do not use `import()` there.
+- `src/evaluate-worker.ts` runs user code whose exports end up in the browser. It must delete every variable that is not `NEXT_PUBLIC_` before it loads a file.
+- `src/loader.ts` runs in webpack and in Turbopack. Turbopack only takes JSON options and keeps its loader processes, with their environment, when a `.env` file changes. webpack's persistent cache does not see the environment, hence `cacheable(false)`.
 - Problem messages must never contain the rejected value. `test/server.test.ts` checks this for every `Config` constructor in use.
 
 ## Dependency updates

@@ -14,7 +14,15 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   pack: {
-    entry: ["src/index.ts", "src/server.ts", "src/config.ts", "src/client-boundary.ts"],
+    entry: [
+      "src/index.ts",
+      "src/server.ts",
+      "src/config.ts",
+      "src/client-boundary.ts",
+      // Loaded by path: by the bundler, and as a thread.
+      "src/loader.ts",
+      "src/evaluate-worker.ts",
+    ],
     format: ["esm"],
     unbundle: true,
     // `exports` in package.json is written by hand: ./server needs conditions.
@@ -22,6 +30,6 @@ export default defineConfig({
     dts: true,
     sourcemap: true,
     clean: true,
-    deps: { neverBundle: ["effect", "server-only"] },
+    deps: { neverBundle: ["effect", "next", "server-only"] },
   },
 });

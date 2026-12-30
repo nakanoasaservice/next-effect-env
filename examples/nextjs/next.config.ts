@@ -1,10 +1,6 @@
 import type { NextConfig } from "next";
-import { checkClient } from "next-effect-env/config";
+import { withEnv } from "next-effect-env/config";
 
-const nextConfig: NextConfig = {
-  compiler: {
-    runAfterProductionCompile: () => checkClient("app/**/*.env.ts"),
-  },
-};
+const nextConfig: NextConfig = {};
 
-export default nextConfig;
+export default withEnv(nextConfig, { inline: "**/*.env.ts" });

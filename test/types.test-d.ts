@@ -20,8 +20,14 @@ test("server infers the decoded values", () => {
 });
 
 test("client infers the decoded values", () => {
-  const env = client({ NEXT_PUBLIC_URL: ["https://a.example", Config.URL()] });
-  expectTypeOf(env).toEqualTypeOf<{ readonly NEXT_PUBLIC_URL: URL }>();
+  const env = client({
+    NEXT_PUBLIC_URL: Config.URL(),
+    NEXT_PUBLIC_MODE: ["a", Config.Literals(["a", "b"])],
+  });
+  expectTypeOf(env).toEqualTypeOf<{
+    readonly NEXT_PUBLIC_URL: URL;
+    readonly NEXT_PUBLIC_MODE: "a" | "b";
+  }>();
 });
 
 test("the NEXT_PUBLIC_ prefix decides which side a variable belongs to", () => {
@@ -29,4 +35,6 @@ test("the NEXT_PUBLIC_ prefix decides which side a variable belongs to", () => {
   server({ NEXT_PUBLIC_X: Config.String() });
   // @ts-expect-error SECRET is not public
   client({ SECRET: ["s", Config.String()] });
+  // @ts-expect-error SECRET is not public
+  client({ SECRET: Config.String() });
 });

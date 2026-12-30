@@ -64,8 +64,9 @@ export const withServer = async <A>(
   command: "start" | "dev",
   env: Env,
   use: (server: { url: string; output: () => string }) => Promise<A>,
+  args: ReadonlyArray<string> = [],
 ): Promise<A> => {
-  const run = launch(dir, [command, "--port", "0"], env);
+  const run = launch(dir, [command, "--port", "0", ...args], env);
   try {
     const url = await until(() => {
       if (run.child.exitCode !== null) throw new Error(`exited early:\n${run.output}`);
@@ -87,17 +88,33 @@ export const startAndExit = async (dir: string, env: Env) => {
   return { code, output: run.output };
 };
 
-export const until = async <A>(poll: () => A | undefined | false, ms = 20_000): Promise<A> => {
+export const until = async <A>(
+  poll: () => A | undefined | false | Promise<A | undefined | false>,
+  ms = 20_000,
+): Promise<A> => {
   for (const end = Date.now() + ms; Date.now() < end;) {
-    const value = poll();
+    const value = await poll();
     if (value !== undefined && value !== false) return value;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error("timed out");
 };
 
+/** All built JavaScript that a browser can download. */
 export const clientJs = async (dir: string) => {
   const root = join(dir, ".next/static");
   const files = (await readdir(root, { recursive: true })).filter((file) => file.endsWith(".js"));
   return (await Promise.all(files.map((file) => readFile(join(root, file), "utf8")))).join("\n");
+};
+
+/** The JavaScript that a page loads from a running server. */
+export const pageJs = async (url: string, path: string) => {
+  const html = await (await fetch(`${url}${path}`)).text();
+  // Not only <script> elements: webpack names the chunk of a page in the RSC payload.
+  const chunks = new Set(html.match(/static\/chunks\/[^"\\]+?\.js/g));
+  return (
+    await Promise.all(
+      [...chunks].map(async (chunk) => (await fetch(`${url}/_next/${chunk}`)).text()),
+    )
+  ).join("\n");
 };
