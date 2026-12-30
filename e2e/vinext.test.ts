@@ -77,18 +77,6 @@ const shows = async (url: string, expected: string | number) => {
   });
 };
 
-const plainApp = {
-  "vite.config.ts": `import vinext from "vinext";
-import { defineConfig } from "vite";
-export default defineConfig({ plugins: [vinext()] });
-`,
-  "app/map/map.env.ts": `export const env = {
-  NEXT_PUBLIC_MAP_URL: new URL("https://maps.example.com"),
-  NEXT_PUBLIC_MAP_ZOOM: process.env.NEXT_PUBLIC_MAP_ZOOM ?? "10",
-};
-`,
-};
-
 const saveZoom = (dir: string, name: string, zoom: string) =>
   writeFile(join(dir, name), `NEXT_PUBLIC_MAP_ZOOM=${zoom}\n`);
 
@@ -130,6 +118,7 @@ export const env = publicEnv({ NEXT_PUBLIC_UNUSED: Config.String() });
     test("vite dev follows the .env files, and recovers from an invalid value", async () => {
       const dir = await createApp(`dev-${inlined}`, config);
       await saveZoom(dir, ".env", "1");
+      // On Linux vinext misses a file that is new, without this plugin too.
       await writeFile(join(dir, ".env.local"), "");
       await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
         await shows(url, at("1"));
@@ -143,30 +132,6 @@ export const env = publicEnv({ NEXT_PUBLIC_UNUSED: Config.String() });
           await shows(url, zoom === "x" ? 500 : at(zoom));
         }
       });
-    });
-  });
-
-  // TEMPORARY, to find out whether a new .env file is noticed on Linux without the plugin.
-  test("DIAGNOSE new file, plain vinext", async () => {
-    const dir = await createApp("diagnose-new", plainApp);
-    await saveZoom(dir, ".env", "1");
-    await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
-      await shows(url, at("1"));
-      await saveZoom(dir, ".env.local", "3");
-      await shows(url, at("3"));
-    });
-  });
-  test("DIAGNOSE new file, plain Vite", async () => {
-    const dir = await createApp("diagnose-vite", {
-      "vite.config.ts": "export default {};\n",
-      "index.html": "<p>hello</p>\n",
-    });
-    await saveZoom(dir, ".env", "1");
-    await serve(dir, dev(), {}, async ({ url, output }) => {
-      expect((await fetch(url)).status).toBe(200);
-      await new Promise((resolve) => setTimeout(resolve, 3_000));
-      await saveZoom(dir, ".env.local", "3");
-      await until(() => output().includes(".env.local changed"));
     });
   });
 

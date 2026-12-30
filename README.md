@@ -195,7 +195,7 @@ export default defineConfig({
 
 `bootCheck` needs no changes, but it runs later: vinext calls `register()` for the first request, not when the server starts. With `vinext start`, a missing variable stops the server at that point, so send it a request after you deploy. On Cloudflare Workers nothing can exit: every request fails with status 500, and the log lists the problems.
 
-Tested with vinext 1.4 and Vite 8.
+Tested with vinext 1.4 and Vite 8. On Linux, restart `vite dev` after you add a new `.env` file: vinext 1.4.9 does not notice it, with or without this plugin. Changes to existing files are picked up.
 
 ## Testing
 
