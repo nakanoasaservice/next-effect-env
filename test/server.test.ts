@@ -101,6 +101,12 @@ describe("serverEnv", () => {
     expect(messageOf(env, { DEF: "x" })).toContain("- DEF: Expected");
   });
 
+  test("an empty value counts as missing", () => {
+    const env = serverEnv({ A: Config.Redacted(), B: Config.Int().pipe(Config.withDefault(1)) });
+    expect(messageOf(env, { A: "", B: "" })).toMatch(/- A: missing$/);
+    expect(read(env, { A: "a", B: "" }).B).toBe(1);
+  });
+
   test("a default outside serverEnv() does not hide problems", () => {
     const env = serverEnv({ A: Config.String() }).pipe(Config.withDefault({ A: "fallback" }));
     expect(messageOf(env, {})).toContain("- A: missing");
