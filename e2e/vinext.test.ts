@@ -193,6 +193,40 @@ export const env = {
     });
   });
 
+  // Nothing can exit there. With an older workerd, only the first request got an answer.
+  test("Cloudflare Workers answers every request with a 500", async () => {
+    const dir = await createApp("workers", {
+      "vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin";
+import { nextEffectEnv } from "@nakanoaas/next-effect-env/vite";
+import vinext from "vinext";
+import { defineConfig } from "vite";
+const viteEnvironment = { name: "rsc", childEnvironments: ["ssr"] };
+export default defineConfig({
+  plugins: [nextEffectEnv({ inline: "**/*.env.ts" }), vinext(), cloudflare({ viteEnvironment })],
+});
+`,
+      "cloudflare.config.ts": `import { defineConfig, defineWorker } from "cf/config";
+export default defineConfig({
+  worker: defineWorker({
+    name: "next-effect-env-e2e",
+    entrypoint: "vinext/server/fetch-handler",
+    compatibilityDate: "2026-10-27",
+    compatibilityFlags: ["nodejs_compat"],
+  }),
+});
+`,
+    });
+    const built = await build(dir, publicVars);
+    expect(built.code, built.output).toBe(0);
+    await serve(dir, [vite(), "preview", "--port", "0"], {}, async ({ url, output }) => {
+      for (let request = 0; request < 3; request++) {
+        const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+        expect(response.status).toBe(500);
+      }
+      for (const line of missing) expect(output()).toContain(line);
+    });
+  });
+
   test("a Client Component cannot import a server declaration", async () => {
     const dir = await createApp("leak", {
       ...inline,

@@ -54,6 +54,7 @@ export const serverEnv = <const F extends Fields>(
  * Call it from `register()` in `instrumentation.ts`. Throwing there is not
  * enough: Next.js keeps the process alive and answers every request with a 500.
  * Under `next dev` problems are only logged, so the server survives an edit.
+ * Cloudflare Workers has no process to exit, so there it does throw.
  *
  * @param load Imports the module that composes your layers.
  * @param provider The `ConfigProvider` layer your runtime uses, if not the default.
@@ -73,5 +74,11 @@ export const bootCheck = async (
   } catch (error) {
     console.error("Could not check environment variables:", error);
   }
-  if (process.env.NODE_ENV !== "development") process.exit(1);
+  if (process.env.NODE_ENV === "development") return;
+  // There, process.exit() ends the request that called it. Some versions of the runtime
+  // then leave `register()` pending, and every later request waits for it.
+  if (globalThis.navigator?.userAgent === "Cloudflare-Workers") {
+    throw new Error("bootCheck failed. The log says why.");
+  }
+  process.exit(1);
 };

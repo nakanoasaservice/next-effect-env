@@ -20,7 +20,10 @@ describe("bootCheck", () => {
     });
     log.mockReset().mockImplementation(() => {});
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 
   const logged = () => log.mock.calls.flat().map(String).join("\n");
 
@@ -69,6 +72,14 @@ describe("bootCheck", () => {
     await expect(lib.bootCheck(async () => {}, sealed)).rejects.toThrow(Exited);
     expect(logged()).toContain("boom");
     expect(logged()).toContain("sealed");
+  });
+
+  test("throws on Cloudflare Workers, which has no process to exit", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    lib.serverEnv({ A: Config.String() });
+    await expect(lib.bootCheck(async () => {}, providing({}))).rejects.toThrow("bootCheck failed");
+    expect(exit).not.toHaveBeenCalled();
+    expect(logged()).toContain("- A: missing");
   });
 
   test("only logs under next dev", async () => {

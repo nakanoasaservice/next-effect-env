@@ -10,8 +10,10 @@
     "vinext": "1.4.9"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
     "@vitejs/plugin-react": "6.4.0",
     "@vitejs/plugin-rsc": "0.5.41",
+    "cf": "1.4.0",
     "vite": "8.4.6"
   }
 }
