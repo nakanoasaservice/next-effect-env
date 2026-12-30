@@ -38,9 +38,21 @@ jobs:
           echo "Unsafe updates: $unsafe"
           if [ "$unsafe" = "0" ]; then echo "safe=true" >>"$GITHUB_OUTPUT"; else echo "safe=false" >>"$GITHUB_OUTPUT"; fi
 
-      # Merges only after the required "Check" status passes (enforced by the main ruleset).
+      # When main requires no status check, `gh pr merge --auto` merges at once instead of
+      # waiting for CI. GitHub has no rulesets for private repositories on the free plan;
+      # the request then fails, which counts as "not required".
+      - name: Check that CI is required
+        id: ruleset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          required=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" \
+            --jq 'any(.[]; .type == "required_status_checks")') || required=false
+          echo "CI is required on main: $required"
+          echo "ci-required=$required" >>"$GITHUB_OUTPUT"
+
       - name: Enable auto-merge
-        if: steps.decide.outputs.safe == 'true'
+        if: steps.decide.outputs.safe == 'true' && steps.ruleset.outputs.ci-required == 'true'
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
