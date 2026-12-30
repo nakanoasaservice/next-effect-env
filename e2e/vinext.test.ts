@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -130,6 +130,7 @@ export const env = publicEnv({ NEXT_PUBLIC_UNUSED: Config.String() });
     test("vite dev follows the .env files, and recovers from an invalid value", async () => {
       const dir = await createApp(`dev-${inlined}`, config);
       await saveZoom(dir, ".env", "1");
+      await writeFile(join(dir, ".env.local"), "");
       await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
         await shows(url, at("1"));
         for (const [name, zoom] of [
@@ -145,29 +146,27 @@ export const env = publicEnv({ NEXT_PUBLIC_UNUSED: Config.String() });
     });
   });
 
-  // TEMPORARY, to find out why the test above fails on Linux.
-  test.each(["plugin", "plain vinext"])("DIAGNOSE atomic saves, %s", async (kind) => {
-    const plain = kind !== "plugin";
-    const dir = await createApp(`diagnose-atomic-${plain}`, plain ? plainApp : inline);
+  // TEMPORARY, to find out whether a new .env file is noticed on Linux without the plugin.
+  test("DIAGNOSE new file, plain vinext", async () => {
+    const dir = await createApp("diagnose-new", plainApp);
     await saveZoom(dir, ".env", "1");
     await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
       await shows(url, at("1"));
-      for (const zoom of ["2", "3", "4", "5"]) {
-        await saveZoom(dir, "tmp-env", zoom);
-        await rename(join(dir, "tmp-env"), join(dir, ".env"));
-        await shows(url, at(zoom));
-      }
+      await saveZoom(dir, ".env.local", "3");
+      await shows(url, at("3"));
     });
   });
-  test("DIAGNOSE direct saves, plain vinext", async () => {
-    const dir = await createApp("diagnose-direct", plainApp);
+  test("DIAGNOSE new file, plain Vite", async () => {
+    const dir = await createApp("diagnose-vite", {
+      "vite.config.ts": "export default {};\n",
+      "index.html": "<p>hello</p>\n",
+    });
     await saveZoom(dir, ".env", "1");
-    await serve(dir, dev(), { ...publicVars, ...serverVars }, async ({ url }) => {
-      await shows(url, at("1"));
-      for (const zoom of ["2", "3", "4", "5"]) {
-        await saveZoom(dir, ".env", zoom);
-        await shows(url, at(zoom));
-      }
+    await serve(dir, dev(), {}, async ({ url, output }) => {
+      expect((await fetch(url)).status).toBe(200);
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      await saveZoom(dir, ".env.local", "3");
+      await until(() => output().includes(".env.local changed"));
     });
   });
 
