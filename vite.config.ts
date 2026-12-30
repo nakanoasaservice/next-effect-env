@@ -18,6 +18,7 @@ export default defineConfig({
       "src/index.ts",
       "src/server.ts",
       "src/config.ts",
+      "src/vite.ts",
       "src/client-boundary.ts",
       // Loaded by path: by the bundler, and as a thread.
       "src/loader.ts",
@@ -30,6 +31,6 @@ export default defineConfig({
     dts: true,
     sourcemap: true,
     clean: true,
-    deps: { neverBundle: ["effect", "next", "server-only"] },
+    deps: { neverBundle: ["effect", "next", "server-only", "vite"] },
   },
 });

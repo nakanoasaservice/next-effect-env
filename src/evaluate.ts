@@ -3,12 +3,22 @@ import { Worker } from "node:worker_threads";
 
 export type Env = Readonly<Record<string, string>>;
 
+export const onlyPublic = (env: Readonly<Record<string, string | undefined>>): Env =>
+  Object.fromEntries(
+    Object.entries(env).filter(
+      (entry): entry is [string, string] =>
+        entry[0].startsWith("NEXT_PUBLIC_") && entry[1] !== undefined,
+    ),
+  );
+
 /** Where the public variables come from. Plain JSON, because it is part of the loader options. */
 export interface EnvSource {
   /** The public variables Next.js had when it read next.config. */
   readonly values: Env;
   /** `env` in next.config, which Next.js puts above `process.env`. */
   readonly overrides: Env;
+  /** Default: `development` with `external`, otherwise `production`. */
+  readonly nodeEnv?: string;
   /**
    * Only under `next dev`: the names of the variables that existed before
    * Next.js read the `.env` files. The files are read again on every evaluation.
@@ -21,6 +31,7 @@ export interface Job {
   /** The project directory, which contains the `.env` files. */
   readonly dir: string;
   readonly overrides: Env;
+  readonly nodeEnv: string;
   readonly reload: boolean;
   /** Whether to turn the exports into source code. */
   readonly serialize: boolean;
@@ -45,11 +56,19 @@ export interface Evaluation {
 export const evaluate = (
   files: ReadonlyArray<string>,
   dir: string,
-  { values, overrides, external }: EnvSource,
+  { values, overrides, external, nodeEnv }: EnvSource,
   serialize: boolean,
 ): Promise<Evaluation> =>
   new Promise((resolve, reject) => {
-    const job: Job = { files, dir, overrides, reload: external !== undefined, serialize };
+    const reload = external !== undefined;
+    const job: Job = {
+      files,
+      dir,
+      overrides,
+      nodeEnv: nodeEnv ?? (reload ? "development" : "production"),
+      reload,
+      serialize,
+    };
     const worker = new Worker(
       // .ts in the unit tests, .mjs in dist
       new URL(`./evaluate-worker${extname(import.meta.url)}`, import.meta.url),

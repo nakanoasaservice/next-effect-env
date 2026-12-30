@@ -64,14 +64,17 @@ const inlineValues = async (context: LoaderContext, source: EnvSource): Promise<
 };
 
 /**
- * Lets `publicEnv()` find a variable declared without its value. Next.js replaces
- * the literal `process.env.NEXT_PUBLIC_…` expressions this adds.
+ * Lets `publicEnv()` find a variable declared without its value. By default the
+ * values are literal `process.env.NEXT_PUBLIC_…` expressions, which Next.js replaces.
  */
-const provideValues = (code: string): string => {
+export const provideValues = (
+  code: string,
+  valueOf: (key: string) => string = (key) => `process.env.${key}`,
+): string => {
   const keys = [...new Set(code.match(/\bNEXT_PUBLIC_\w+/g))];
   if (keys.length === 0) return code;
   const values = `globalThis[Symbol.for("next-effect-env/public")]`;
-  const entries = keys.map((key) => `${key}: process.env.${key}`).join(", ");
+  const entries = keys.map((key) => `${key}: ${valueOf(key)}`).join(", ");
   // A directive must stay first, and line numbers must stay the same.
   const [directive = ""] = /^\s*(["'])use client\1;?/.exec(code) ?? [];
   return `${directive}${values} = { ...${values}, ${entries} }; ${code.slice(directive.length)}`;

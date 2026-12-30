@@ -9,7 +9,9 @@
     "env",
     "environment-variables",
     "nextjs",
-    "validation"
+    "validation",
+    "vinext",
+    "vite"
   ],
   "homepage": "https://github.com/nakanoasaservice/next-effect-env#readme",
   "bugs": "https://github.com/nakanoasaservice/next-effect-env/issues",
@@ -40,6 +42,7 @@
       "browser": "./dist/client-boundary.mjs",
       "default": "./dist/server.mjs"
     },
+    "./vite": "./dist/vite.mjs",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -62,14 +65,19 @@
     "effect": "^4.2.2",
     "next": "^16.5.3",
     "typescript": "^7.0.2",
+    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "effect": "^4.0.0",
-    "next": "^15.5.0 || ^16.0.0"
+    "next": "^15.5.0 || ^16.0.0",
+    "vite": "^8.0.0"
   },
   "peerDependenciesMeta": {
     "next": {
+      "optional": true
+    },
+    "vite": {
       "optional": true
     }
   },
