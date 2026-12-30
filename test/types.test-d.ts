@@ -1,11 +1,11 @@
 import { Config, type Option, type Redacted } from "effect";
 import { expectTypeOf, test } from "vite-plus/test";
 
-import { client } from "../src/index.ts";
-import { server } from "../src/server.ts";
+import { publicEnv } from "../src/index.ts";
+import { serverEnv } from "../src/server.ts";
 
-test("server infers the decoded values", () => {
-  const env = server({
+test("serverEnv infers the decoded values", () => {
+  const env = serverEnv({
     TOKEN: Config.Redacted(),
     PORT: Config.Port().pipe(Config.withDefault(1)),
     MODE: Config.Literals(["a", "b"]),
@@ -19,8 +19,8 @@ test("server infers the decoded values", () => {
   }>();
 });
 
-test("client infers the decoded values", () => {
-  const env = client({
+test("publicEnv infers the decoded values", () => {
+  const env = publicEnv({
     NEXT_PUBLIC_URL: Config.URL(),
     NEXT_PUBLIC_MODE: ["a", Config.Literals(["a", "b"])],
   });
@@ -32,9 +32,9 @@ test("client infers the decoded values", () => {
 
 test("the NEXT_PUBLIC_ prefix decides which side a variable belongs to", () => {
   // @ts-expect-error NEXT_PUBLIC_X is public
-  server({ NEXT_PUBLIC_X: Config.String() });
+  serverEnv({ NEXT_PUBLIC_X: Config.String() });
   // @ts-expect-error SECRET is not public
-  client({ SECRET: ["s", Config.String()] });
+  publicEnv({ SECRET: ["s", Config.String()] });
   // @ts-expect-error SECRET is not public
-  client({ SECRET: Config.String() });
+  publicEnv({ SECRET: Config.String() });
 });

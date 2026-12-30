@@ -7,8 +7,8 @@ const next = join(example, "node_modules/next/dist/bin/next");
 
 export type Env = Record<string, string>;
 
-export const publicEnv: Env = { NEXT_PUBLIC_MAP_URL: "https://maps.example.com" };
-export const serverEnv: Env = {
+export const publicVars: Env = { NEXT_PUBLIC_MAP_URL: "https://maps.example.com" };
+export const serverVars: Env = {
   DATABASE_URL: "postgres://user:hunter2@db.example.com/app",
   MAIL_TOKEN: "hunter3",
   MAIL_PORT: "587",

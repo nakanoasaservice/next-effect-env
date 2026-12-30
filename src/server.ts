@@ -4,7 +4,7 @@ import { type Fields, format, inspect, type Values } from "./fields.ts";
 
 type ServerFields<F> = {
   readonly [K in keyof F]: K extends `NEXT_PUBLIC_${string}`
-    ? `${K} is public: declare it with client()`
+    ? `${K} is public: declare it with publicEnv()`
     : F[K];
 };
 
@@ -21,13 +21,13 @@ const declared = new Set<Config.Config<Result.Result<unknown, ReadonlyArray<stri
  *
  * @example
  * ```ts
- * const env = server({
+ * const env = serverEnv({
  *   DATABASE_URL: Config.Redacted(),
  *   DB_POOL: Config.Int().pipe(Config.withDefault(10)),
  * });
  * ```
  */
-export const server = <const F extends Fields>(
+export const serverEnv = <const F extends Fields>(
   fields: F & ServerFields<F>,
 ): Config.Config<Values<F>> => {
   const inspected = inspect<F>(fields);
@@ -47,7 +47,7 @@ export const server = <const F extends Fields>(
 };
 
 /**
- * Validates every {@link server} declaration reachable from the modules `load`
+ * Validates every {@link serverEnv} declaration reachable from the modules `load`
  * imports, and exits the process if any variable is missing or invalid. Layers
  * are not built, so nothing connects anywhere.
  *

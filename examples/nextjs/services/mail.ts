@@ -1,8 +1,8 @@
 import { Config, Context, Effect, Layer } from "effect";
-import { server } from "next-effect-env/server";
+import { serverEnv } from "next-effect-env/server";
 
 // Configs that already have a name keep it, so the keys can be anything.
-const env = server({
+const env = serverEnv({
   token: Config.Redacted("MAIL_TOKEN"),
   port: Config.Port("MAIL_PORT"),
 });

@@ -64,7 +64,7 @@ const inlineValues = async (context: LoaderContext, source: EnvSource): Promise<
 };
 
 /**
- * Lets `client()` find a variable declared without its value. Next.js replaces
+ * Lets `publicEnv()` find a variable declared without its value. Next.js replaces
  * the literal `process.env.NEXT_PUBLIC_…` expressions this adds.
  */
 const provideValues = (code: string): string => {

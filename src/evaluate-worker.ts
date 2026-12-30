@@ -19,7 +19,7 @@ for (const key of Object.keys(process.env)) {
 }
 Object.assign(process.env, overrides, {
   NODE_ENV: reload ? "development" : "production",
-  // client() is stricter during a build.
+  // publicEnv() is stricter during a build.
   NEXT_PHASE: "phase-production-build",
 });
 

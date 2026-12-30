@@ -26,8 +26,8 @@ describe("bootCheck", () => {
 
   test("lists the problems of every declaration once and exits", async () => {
     const load = async () => {
-      lib.server({ A: Config.String(), SHARED: Config.String() });
-      lib.server({ B: Config.Int(), SHARED: Config.String() });
+      lib.serverEnv({ A: Config.String(), SHARED: Config.String() });
+      lib.serverEnv({ B: Config.Int(), SHARED: Config.String() });
     };
     await expect(lib.bootCheck(load, providing({ B: "x" }))).rejects.toThrow(Exited);
     expect(exit).toHaveBeenCalledWith(1);
@@ -37,7 +37,7 @@ describe("bootCheck", () => {
   });
 
   test("passes when everything is valid", async () => {
-    lib.server({ A: Config.String() });
+    lib.serverEnv({ A: Config.String() });
     await lib.bootCheck(async () => {}, providing({ A: "a" }));
     expect(exit).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ describe("bootCheck", () => {
 
   test("reads process.env by default", async () => {
     vi.stubEnv("NEXT_EFFECT_ENV_TEST", "a");
-    lib.server({ NEXT_EFFECT_ENV_TEST: Config.String() });
+    lib.serverEnv({ NEXT_EFFECT_ENV_TEST: Config.String() });
     await lib.bootCheck(async () => {});
     expect(exit).not.toHaveBeenCalled();
   });
@@ -54,7 +54,7 @@ describe("bootCheck", () => {
     const connect = vi.fn();
     await lib.bootCheck(
       async () => {
-        const env = lib.server({ A: Config.String() });
+        const env = lib.serverEnv({ A: Config.String() });
         return Layer.effectDiscard(Effect.andThen(env, Effect.sync(connect)));
       },
       providing({ A: "a" }),
@@ -73,7 +73,7 @@ describe("bootCheck", () => {
 
   test("only logs under next dev", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    lib.server({ A: Config.String() });
+    lib.serverEnv({ A: Config.String() });
     await lib.bootCheck(async () => {}, providing({}));
     expect(exit).not.toHaveBeenCalled();
     expect(logged()).toContain("- A: missing");

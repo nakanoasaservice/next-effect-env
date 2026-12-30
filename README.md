@@ -11,9 +11,9 @@ Environment variables for [Next.js](https://nextjs.org), declared next to the co
 ```ts
 // services/db.ts
 import { Config, Context, Effect, Layer } from "effect";
-import { server } from "next-effect-env/server";
+import { serverEnv } from "next-effect-env/server";
 
-const env = server({
+const env = serverEnv({
   DATABASE_URL: Config.Redacted(),
   DB_POOL: Config.Int().pipe(Config.withDefault(10)),
 });
@@ -45,7 +45,7 @@ Requires Effect 4, Next.js 15.5 or 16, and Node.js 22.18 or later.
 
 ## Server variables
 
-Declare them with `server()`, wherever they are used. Then check all of them when the server starts:
+Declare them with `serverEnv()`, wherever they are used. Then check all of them when the server starts:
 
 ```ts
 // instrumentation.ts
@@ -63,10 +63,10 @@ Importing `./runtime` loads every service it uses, and with them their declarati
 
 ### Names
 
-A config without a name is read from its key. A config with a name keeps it, so an existing `Config.all({ … })` can become `server({ … })` as it is:
+A config without a name is read from its key. A config with a name keeps it, so an existing `Config.all({ … })` can become `serverEnv({ … })` as it is:
 
 ```ts
-server({
+serverEnv({
   DATABASE_URL: Config.Redacted(), // DATABASE_URL
   port: Config.Port("MAIL_PORT"), // MAIL_PORT
 });
@@ -74,22 +74,22 @@ server({
 
 ### What `bootCheck` does not see
 
-- A plain `Config` that is not wrapped in `server()`. It still works, and fails when it is first used.
+- A plain `Config` that is not wrapped in `serverEnv()`. It still works, and fails when it is first used.
 - Declarations in modules that `./runtime` does not import, directly or indirectly.
-- Combinators applied to the result. Write `Config.withDefault` on the field, not on `server({ … })`.
+- Combinators applied to the result. Write `Config.withDefault` on the field, not on `serverEnv({ … })`.
 
 If your runtime replaces the `ConfigProvider`, pass the same layer: `bootCheck(load, providerLayer)`.
 
 ## Public variables
 
-Declare them with `client()`, in `*.env.ts` files next to the components that use them:
+Declare them with `publicEnv()`, in `*.env.ts` files next to the components that use them:
 
 ```ts
 // app/map/map.env.ts
 import { Config } from "effect";
-import { client } from "next-effect-env";
+import { publicEnv } from "next-effect-env";
 
-export const env = client({
+export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: Config.URL(),
   NEXT_PUBLIC_MAP_ZOOM: Config.Int().pipe(Config.withDefault(10)),
 });
@@ -107,13 +107,13 @@ const nextConfig: NextConfig = {};
 export default withEnv(nextConfig, { inline: "**/*.env.ts" });
 ```
 
-Next.js fixes public variables at build time, so `client()` returns plain values, not an effect: `env.NEXT_PUBLIC_MAP_URL` is a `URL`. An invalid value fails `next build`, even if only dynamic pages use it. `next dev` picks up changes to your `.env` files.
+Next.js fixes public variables at build time, so `publicEnv()` returns plain values, not an effect: `env.NEXT_PUBLIC_MAP_URL` is a `URL`. An invalid value fails `next build`, even if only dynamic pages use it. `next dev` picks up changes to your `.env` files.
 
 ### `inline`
 
 Files that match `inline` are replaced with their validated values, so the browser downloads neither Effect nor the declarations.
 
-- Their exports must be strings, numbers, booleans, `URL`s, `Date`s, arrays or plain objects. Anything else, such as an `Option` or a `server()` declaration, fails the build.
+- Their exports must be strings, numbers, booleans, `URL`s, `Date`s, arrays or plain objects. Anything else, such as an `Option` or a `serverEnv()` declaration, fails the build.
 - They only see `NEXT_PUBLIC_` variables while they are evaluated, so they cannot leak a server variable into the bundle.
 
 Files that do not match are validated in the browser as well. That adds Effect and its Schema module to the client bundle, about 80–90 kB gzipped, unless you already use them there.
@@ -127,7 +127,7 @@ Files that do not match are validated in the browser as well. That adds Effect a
 Pair each config with its value:
 
 ```ts
-export const env = client({
+export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: [process.env.NEXT_PUBLIC_MAP_URL, Config.URL()],
 });
 ```
@@ -146,7 +146,7 @@ const TestEnv = ConfigProvider.layer(
 program.pipe(Effect.provide(Db.layer.pipe(Layer.provide(TestEnv))));
 ```
 
-Outside Next.js, `client()` reads `process.env`, so set the variables before you import the declaration.
+Outside Next.js, `publicEnv()` reads `process.env`, so set the variables before you import the declaration.
 
 ## Secrets
 
@@ -155,7 +155,7 @@ Outside Next.js, `client()` reads `process.env`, so set the variables before you
 
 ## Notes
 
-- `server()` works in the Edge Runtime, but Next.js prints a warning about `process.exit`, which only `bootCheck` uses. Next.js has deprecated the Edge Runtime.
+- `serverEnv()` works in the Edge Runtime, but Next.js prints a warning about `process.exit`, which only `bootCheck` uses. Next.js has deprecated the Edge Runtime.
 - On Next.js 15.5 and 16.0, Turbopack rejects a leaked server declaration without saying which file imported it. Current versions print the import trace.
 
 ## Example

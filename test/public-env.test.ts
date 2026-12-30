@@ -1,13 +1,13 @@
 import { Config } from "effect";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
-import { client } from "../src/index.ts";
+import { publicEnv } from "../src/index.ts";
 
-describe("client", () => {
+describe("publicEnv", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   test("returns plain decoded values", () => {
-    const env = client({
+    const env = publicEnv({
       NEXT_PUBLIC_URL: ["https://a.example/x", Config.URL()],
       NEXT_PUBLIC_SIZE: [undefined, Config.Int().pipe(Config.withDefault(20))],
       NEXT_PUBLIC_NAMED: ["1", Config.Int("NEXT_PUBLIC_NAMED")],
@@ -18,7 +18,7 @@ describe("client", () => {
 
   test("throws every problem at once", () => {
     const declare = () =>
-      client({
+      publicEnv({
         NEXT_PUBLIC_A: [undefined, Config.String()],
         NEXT_PUBLIC_B: ["x", Config.Int()],
       });
@@ -26,7 +26,7 @@ describe("client", () => {
   });
 
   describe("a variable declared without its value", () => {
-    const declare = () => client({ NEXT_PUBLIC_A: Config.String() });
+    const declare = () => publicEnv({ NEXT_PUBLIC_A: Config.String() });
     const provided = Symbol.for("next-effect-env/public");
     afterEach(() => void Reflect.deleteProperty(globalThis, provided));
 
@@ -51,7 +51,7 @@ describe("client", () => {
   });
 
   describe("a value that belongs to another variable", () => {
-    const declare = () => client({ NEXT_PUBLIC_A: ["b", Config.String()] });
+    const declare = () => publicEnv({ NEXT_PUBLIC_A: ["b", Config.String()] });
 
     test("is rejected during next build", () => {
       vi.stubEnv("NEXT_PHASE", "phase-production-build");

@@ -5,13 +5,13 @@ import { format, inspect } from "./fields.ts";
 type Pair = readonly [value: string | undefined, config: Config.Config<any>];
 type Entry = Config.Config<any> | Pair;
 
-type ClientFields<F> = {
+type PublicFields<F> = {
   readonly [K in keyof F]: K extends `NEXT_PUBLIC_${string}`
     ? F[K]
     : `${K & string} must start with NEXT_PUBLIC_`;
 };
 
-type ClientValues<F> = {
+type PublicValues<F> = {
   readonly [K in keyof F]: F[K] extends
     | Config.Config<infer A>
     | readonly [unknown, Config.Config<infer A>]
@@ -29,15 +29,15 @@ type ClientValues<F> = {
  *
  * @example
  * ```ts
- * export const env = client({
+ * export const env = publicEnv({
  *   NEXT_PUBLIC_API_URL: Config.URL(),
  *   NEXT_PUBLIC_MAP_URL: [process.env.NEXT_PUBLIC_MAP_URL, Config.URL()],
  * });
  * ```
  */
-export const client = <const F extends Readonly<Record<string, Entry>>>(
-  fields: F & ClientFields<F>,
-): ClientValues<F> => {
+export const publicEnv = <const F extends Readonly<Record<string, Entry>>>(
+  fields: F & PublicFields<F>,
+): PublicValues<F> => {
   const pairs = Object.entries<Entry>(fields).map(
     ([key, entry]) => [key, isPair(entry) ? entry : ([read(key), entry] as const)] as const,
   );
@@ -47,7 +47,7 @@ export const client = <const F extends Readonly<Record<string, Entry>>>(
   const problems = [...mismatches(values), ...(Result.isFailure(result) ? result.failure : [])];
   if (problems.length > 0)
     throw new Error(format("Invalid public environment variables", problems));
-  return Result.getOrThrow(result) as ClientValues<F>;
+  return Result.getOrThrow(result) as PublicValues<F>;
 };
 
 /**

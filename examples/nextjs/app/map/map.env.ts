@@ -1,7 +1,7 @@
 import { Config } from "effect";
-import { client } from "next-effect-env";
+import { publicEnv } from "next-effect-env";
 
-export const env = client({
+export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: Config.URL(),
   NEXT_PUBLIC_MAP_ZOOM: Config.Int().pipe(Config.withDefault(10)),
 });

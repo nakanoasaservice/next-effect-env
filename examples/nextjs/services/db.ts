@@ -1,7 +1,7 @@
 import { Config, Context, Effect, Layer, Redacted } from "effect";
-import { server } from "next-effect-env/server";
+import { serverEnv } from "next-effect-env/server";
 
-const env = server({
+const env = serverEnv({
   DATABASE_URL: Config.Redacted(),
   DB_POOL: Config.Int().pipe(Config.withDefault(10)),
 });

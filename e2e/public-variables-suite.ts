@@ -8,8 +8,8 @@ import {
   clientJs,
   createApp,
   pageJs,
-  publicEnv,
-  serverEnv,
+  publicVars,
+  serverVars,
   until,
   withServer,
 } from "./harness.ts";
@@ -24,8 +24,8 @@ export default withEnv({}, ${options});
 
 const declare = (url: string, zoom: string) => ({
   [envFile]: `import { Config } from "effect";
-import { client } from "next-effect-env";
-export const env = client({
+import { publicEnv } from "next-effect-env";
+export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: ${url},
   NEXT_PUBLIC_MAP_ZOOM: ${zoom},
 });
@@ -59,11 +59,11 @@ export const publicVariablesSuite = (bundler: "turbopack" | "webpack") => {
         const dir = await app(`values-${inlined}`, { ...nextConfig(options), ...mixed });
         // Twice in the same directory: both bundlers keep a cache.
         for (const zoom of ["5", "6"]) {
-          const env = { ...publicEnv, NEXT_PUBLIC_MAP_ZOOM: zoom };
+          const env = { ...publicVars, NEXT_PUBLIC_MAP_ZOOM: zoom };
           const { code, output } = await build(dir, env, args);
           expect(code, output).toBe(0);
           expect((await clientJs(dir)).includes("~effect/")).toBe(!inlined);
-          await withServer(dir, "start", serverEnv, async ({ url }) => {
+          await withServer(dir, "start", serverVars, async ({ url }) => {
             expect(await map(url)).toBe(`map: maps.example.com at zoom ${zoom}`);
           });
         }
@@ -84,7 +84,7 @@ export const publicVariablesSuite = (bundler: "turbopack" | "webpack") => {
           ...nextConfig(options),
           ...declare("[process.env.NEXT_PUBLIC_OTHER_URL, Config.URL()]", "Config.succeed(1)"),
         });
-        const env = { ...publicEnv, NEXT_PUBLIC_OTHER_URL: "https://other.example.com" };
+        const env = { ...publicVars, NEXT_PUBLIC_OTHER_URL: "https://other.example.com" };
         const { code, output } = await build(dir, env, args);
         expect(code).toBe(1);
         expect(output).toContain("the value passed is not process.env.NEXT_PUBLIC_MAP_URL");
@@ -93,7 +93,7 @@ export const publicVariablesSuite = (bundler: "turbopack" | "webpack") => {
       test("next dev follows the .env files, and recovers from an invalid value", async () => {
         const dir = await app(`dev-${inlined}`, { ...nextConfig(options), ...mixed });
         await saveZoom(dir, ".env", "1");
-        const env = { ...publicEnv, ...serverEnv };
+        const env = { ...publicVars, ...serverVars };
         await withServer(dir, "dev", env, ({ url }) => follow(dir, url), args);
       });
 
@@ -125,7 +125,7 @@ export const publicVariablesSuite = (bundler: "turbopack" | "webpack") => {
     test("next dev does not miss a save while it evaluates the previous one", async () => {
       const dir = await app("saves", {});
       await saveZoom(dir, ".env", "1");
-      const env = { ...publicEnv, ...serverEnv };
+      const env = { ...publicVars, ...serverVars };
       await withServer(
         dir,
         "dev",
@@ -148,9 +148,9 @@ export const publicVariablesSuite = (bundler: "turbopack" | "webpack") => {
     test("a build notices a change in a file that a declaration imports", async () => {
       const dir = await app("import", {
         [envFile]: `import { Config } from "effect";
-import { client } from "next-effect-env";
+import { publicEnv } from "next-effect-env";
 import { zoom } from "./zoom.mjs";
-export const env = client({
+export const env = publicEnv({
   NEXT_PUBLIC_MAP_URL: Config.URL(),
   NEXT_PUBLIC_MAP_ZOOM: Config.Int().pipe(Config.withDefault(zoom)),
 });
@@ -158,7 +158,7 @@ export const env = client({
       });
       for (const zoom of ["5", "6"]) {
         await writeFile(join(dir, "app/map/zoom.mjs"), `export const zoom = ${zoom};\n`);
-        const { code, output } = await build(dir, publicEnv, args);
+        const { code, output } = await build(dir, publicVars, args);
         expect(code, output).toBe(0);
         expect(inlinedZoom(await clientJs(dir))).toBe(zoom);
       }
@@ -167,24 +167,24 @@ export const env = client({
     test("an inlined file cannot leak a server variable", async () => {
       const dir = await app("secret", {
         "app/map/map.env.ts": `import { Config } from "effect";
-import { client } from "next-effect-env";
+import { publicEnv } from "next-effect-env";
 export const env = {
-  ...client({ NEXT_PUBLIC_MAP_URL: Config.URL() }),
+  ...publicEnv({ NEXT_PUBLIC_MAP_URL: Config.URL() }),
   NEXT_PUBLIC_MAP_ZOOM: String(process.env.DATABASE_URL),
 };
 `,
       });
-      const { code, output } = await build(dir, { ...publicEnv, ...serverEnv }, args);
+      const { code, output } = await build(dir, { ...publicVars, ...serverVars }, args);
       expect(code, output).toBe(0);
       expect(await clientJs(dir)).not.toContain("hunter");
-      await withServer(dir, "start", serverEnv, async ({ url }) => {
+      await withServer(dir, "start", serverVars, async ({ url }) => {
         expect(await map(url)).toBe("map: maps.example.com at zoom undefined");
       });
     });
 
     test("a value that cannot be inlined fails the build", async () => {
       const dir = await app("option", declare("Config.URL()", "Config.option(Config.Int())"));
-      const { code, output } = await build(dir, publicEnv, args);
+      const { code, output } = await build(dir, publicVars, args);
       expect(code).toBe(1);
       expect(output).toContain("env.NEXT_PUBLIC_MAP_ZOOM cannot be inlined");
     });
@@ -197,9 +197,9 @@ export const env = {
           "[process.env.NEXT_PUBLIC_MAP_ZOOM, Config.Int()]",
         ),
       });
-      const { code, output } = await build(dir, { ...publicEnv, NEXT_PUBLIC_MAP_ZOOM: "7" }, args);
+      const { code, output } = await build(dir, { ...publicVars, NEXT_PUBLIC_MAP_ZOOM: "7" }, args);
       expect(code, output).toBe(0);
-      await withServer(dir, "start", serverEnv, async ({ url }) => {
+      await withServer(dir, "start", serverVars, async ({ url }) => {
         expect(await map(url)).toBe("map: maps.example.com at zoom 7");
       });
     });
@@ -211,7 +211,7 @@ export const env = {
 export default function Page() { return <Map />; }
 `,
       });
-      const { code, output } = await build(dir, publicEnv, args);
+      const { code, output } = await build(dir, publicVars, args);
       expect(code).toBe(1);
       expect(output).toContain("NEXT_PUBLIC_MAP_URL: wrap next.config with withEnv()");
     });

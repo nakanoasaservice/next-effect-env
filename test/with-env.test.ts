@@ -96,7 +96,7 @@ describe("loader", () => {
   });
 
   test("gives any other file its values, on the first line", async () => {
-    const code = "client({\n  NEXT_PUBLIC_A: x,\n  NEXT_PUBLIC_B: y, // NEXT_PUBLIC_A\n});";
+    const code = "publicEnv({\n  NEXT_PUBLIC_A: x,\n  NEXT_PUBLIC_B: y, // NEXT_PUBLIC_A\n});";
     const output = await load({ source, inline: "other/*.env.ts" }, code).result;
     expect(output).toMatch(/^globalThis.*NEXT_PUBLIC_A: process\.env\.NEXT_PUBLIC_A, NEXT_PUB/);
     expect(output?.match(/process\.env/g)).toHaveLength(2);
@@ -105,7 +105,7 @@ describe("loader", () => {
   });
 
   test("keeps a directive first, and leaves files without public variables alone", async () => {
-    const code = `"use client";\nclient({ NEXT_PUBLIC_A: x });`;
+    const code = `"use client";\npublicEnv({ NEXT_PUBLIC_A: x });`;
     expect(await load({ source }, code).result).toMatch(/^"use client";globalThis/);
     expect(await load({ source }, "export {};").result).toBe("export {};");
   });

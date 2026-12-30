@@ -3,5 +3,5 @@
 // It resolves the specifier itself, so the package is not a dependency.
 import "server-only";
 
-export const server = undefined as never;
+export const serverEnv = undefined as never;
 export const bootCheck = undefined as never;

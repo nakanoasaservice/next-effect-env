@@ -20,7 +20,7 @@ export interface WithEnvOptions {
 }
 
 /**
- * Lets `client()` declarations leave out `process.env.NEXT_PUBLIC_…`, and
+ * Lets `publicEnv()` declarations leave out `process.env.NEXT_PUBLIC_…`, and
  * validates all of them during `next build`.
  *
  * Node.js loads the files directly, so they must not use path aliases or JSX.
